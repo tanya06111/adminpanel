@@ -1,0 +1,10 @@
+import { Navigate } from 'react-router-dom';
+
+
+const PublicRoute = ({ element }) => {
+    const token = localStorage.getItem('token'); 
+
+    return !token ? element : <Navigate to="/courses" />;
+};
+
+export default PublicRoute;
