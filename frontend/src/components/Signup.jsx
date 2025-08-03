@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { signup } from '../features/authSlice';
+import { useNavigate } from 'react-router-dom';
+import './Signup.css'
 
 const Signup = () => {
   const [formData, setFormData] = useState({
@@ -13,7 +15,45 @@ const Signup = () => {
     dob: '',
     image: null,
   });
+  const [errors, setErrors] = useState({});
+  const [isLoading, setIsLoading] = useState(false);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const validateForm = () => {
+    const newErrors = {};
+    
+    // Name validation - only alphabets
+    if (!/^[A-Za-z]+$/.test(formData.firstName)) {
+      newErrors.firstName = 'First name must contain only alphabets';
+    }
+    if (!/^[A-Za-z]+$/.test(formData.lastName)) {
+      newErrors.lastName = 'Last name must contain only alphabets';
+    }
+    
+    // Email validation
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'Please enter a valid email address';
+    }
+    
+    // Password validation - at least 8 characters and 1 special character
+    if (!/^(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/.test(formData.password)) {
+      newErrors.password = 'Password must be at least 8 characters long and contain at least one special character (!@#$%^&*)';
+    }
+    
+    // Date validation
+    if (!formData.dob) {
+      newErrors.dob = 'Date of birth is required';
+    }
+    
+    // Image validation
+    if (!formData.image) {
+      newErrors.image = 'Profile image is required';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -22,10 +62,21 @@ const Signup = () => {
     } else {
       setFormData({ ...formData, [name]: value });
     }
+    
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors({ ...errors, [name]: '' });
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    if (!validateForm()) {
+      return;
+    }
+    
+    setIsLoading(true);
     const data = new FormData();
     Object.keys(formData).forEach((key) => {
         data.append(key, formData[key]);
@@ -36,116 +87,113 @@ const Signup = () => {
         alert('Signup successful! Redirecting to login...');
         window.location.href = '/login';
     } catch (error) {
-        // Extracting a meaningful error message
-        alert(error.message || 'An error occurred during signup.');
+        console.error('Signup error:', error);
+        let errorMessage = 'An error occurred during signup.';
+        
+        if (error.response?.data?.message) {
+          errorMessage = error.response.data.message;
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
+        alert(errorMessage);
+    } finally {
+        setIsLoading(false);
     }
 };
 
   return (
-    <div>
-      <h1>Signup</h1>
-      <form onSubmit={handleSubmit} encType="multipart/form-data">
-        <input type="text" name="firstName" placeholder="First Name" onChange={handleChange} required />
-        <input type="text" name="lastName" placeholder="Last Name" onChange={handleChange} required />
-        <input type="email" name="email" placeholder="Email" onChange={handleChange} required />
-        <input type="password" name="password" placeholder="Password" onChange={handleChange} required />
-        <input type="date" name="dob" onChange={handleChange} required />
-        <input type="file" name="image" accept="image/*" onChange={handleChange} required />
-        <button type="submit">Signup</button>
-      </form>
+    <div className="signup-container">
+      <div className="signup-card">
+        <h1 className="signup-title">Create Account</h1>
+        <form onSubmit={handleSubmit} encType="multipart/form-data" className="signup-form">
+          <div className="form-group">
+            <input 
+              type="text" 
+              name="firstName" 
+              placeholder="First Name" 
+              value={formData.firstName}
+              onChange={handleChange} 
+              className={errors.firstName ? 'error' : ''}
+              required 
+            />
+            {errors.firstName && <span className="error-message">{errors.firstName}</span>}
+          </div>
+          
+          <div className="form-group">
+            <input 
+              type="text" 
+              name="lastName" 
+              placeholder="Last Name" 
+              value={formData.lastName}
+              onChange={handleChange} 
+              className={errors.lastName ? 'error' : ''}
+              required 
+            />
+            {errors.lastName && <span className="error-message">{errors.lastName}</span>}
+          </div>
+          
+          <div className="form-group">
+            <input 
+              type="email" 
+              name="email" 
+              placeholder="Email" 
+              value={formData.email}
+              onChange={handleChange} 
+              className={errors.email ? 'error' : ''}
+              required 
+            />
+            {errors.email && <span className="error-message">{errors.email}</span>}
+          </div>
+          
+          <div className="form-group">
+            <input 
+              type="password" 
+              name="password" 
+              placeholder="Password" 
+              value={formData.password}
+              onChange={handleChange} 
+              className={errors.password ? 'error' : ''}
+              required 
+            />
+            {errors.password && <span className="error-message">{errors.password}</span>}
+          </div>
+          
+          <div className="form-group">
+            <input 
+              type="date" 
+              name="dob" 
+              value={formData.dob}
+              onChange={handleChange} 
+              className={errors.dob ? 'error' : ''}
+              required 
+            />
+            {errors.dob && <span className="error-message">{errors.dob}</span>}
+          </div>
+          
+          <div className="form-group">
+            <input 
+              type="file" 
+              name="image" 
+              accept="image/*" 
+              onChange={handleChange} 
+              className={errors.image ? 'error' : ''}
+              required 
+            />
+            {errors.image && <span className="error-message">{errors.image}</span>}
+          </div>
+          
+          <button type="submit" disabled={isLoading} className="signup-button">
+            {isLoading ? 'Creating Account...' : 'Sign Up'}
+          </button>
+        </form>
+        
+        <div className="login-link">
+          Already have an account? <button onClick={() => navigate('/login')}>Login here</button>
+        </div>
+      </div>
     </div>
   );
 };
 
 export default Signup;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// import  { useState } from 'react';
-// import axios from 'axios';
-
-// const Signup = () => {
-//     const [formData, setFormData] = useState({
-//         firstName: '',
-//         lastName: '',
-//         email: '',
-//         password: '',
-//         dob: '',
-//         image: null,
-//     });
-
-//     const handleChange = (e) => {
-//         const { name, value } = e.target;
-//         if (name === 'image') {
-//             setFormData({ ...formData, image: e.target.files[0] });
-//         } else {
-//             setFormData({ ...formData, [name]: value });
-//         }
-//     };
-
-//     const handleSubmit = async (e) => {
-//         e.preventDefault();
-//         const data = new FormData();
-//         Object.keys(formData).forEach((key) => {
-//             data.append(key, formData[key]);
-//         });
-
-//         try {
-//             const response = await axios.post('http://localhost:5000/signup', data);
-//             console.log('Response from server:', response); // Log the response
-
-//             if (response.data) {
-//                 alert('Signup successful! Redirecting to login...');
-
-//                 // Store user data in local storage
-//                 const userData = {
-//                     firstName: response.data.user.firstName,
-//                     lastName: response.data.user.lastName,
-//                     email: response.data.user.email,
-//                     dob: response.data.user.dob,
-//                 };
-//                 localStorage.setItem('userData', JSON.stringify(userData));
-//                 console.log('User  data stored in local storage:', userData); // Log stored data
-
-//                 // Redirect to login
-//                 window.location.href = '/login';
-//             } else {
-//                 alert('No data returned from server');
-//             }
-//         } catch (error) {
-//             console.error('Error during signup:', error); // Log the error
-//             alert('Error signing up: ' + (error.response?.data?.message || error.message));
-//         }
-//     };
-
-//     return (
-//         <div>
-//             <h1>Signup</h1>
-//             <form onSubmit={handleSubmit} encType="multipart/form-data">
-//                 <input type="text" name="firstName" placeholder="First Name" onChange={handleChange} required />
-//                 <input type="text" name="lastName" placeholder="Last Name" onChange={handleChange} required />
-//                 <input type="email" name="email" placeholder="Email" onChange={handleChange} required />
-//                 <input type="password" name="password" placeholder="Password" onChange={handleChange} required />
-//                 <input type="date" name="dob" onChange={handleChange} required />
-//                 <input type="file" name="image" accept="image/*" onChange={handleChange} required />
-//                 <button type="submit">Signup</button>
-//             </form>
-//         </div>
-//     );
-// };
-
-// export default Signup;

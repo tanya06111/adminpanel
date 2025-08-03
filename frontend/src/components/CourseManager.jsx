@@ -147,32 +147,73 @@ const CourseManager = () => {
             </Drawer>
             <main style={{ marginLeft: drawerWidth }}>
                 <Toolbar />
-                <h1>Course Manager</h1>
-                {loading && <p>Loading...</p>}
-                {error && <p>{error}</p>}
-                <form onSubmit={handleSubmit}>
-                    <input
-                        type="text"
-                        name="name"
-                        value={course.name}
-                        onChange={handleChange}
-                        placeholder="Course Name"
-                    />
-                    <input
-                        type="date"
-                        name="startDate"
-                        value={course.startDate}
-                        onChange={handleChange}
-                    />
-                    <input
-                        type="date"
-                        name="endDate"
-                        value={course.endDate}
-                        onChange={handleChange}
-                    />
-                    <button type="submit">{editing ? 'Update Course' : 'Add Course'}</button>
-                </form>
-                <h2>Course List</h2>
+                <h1 className="text-3xl font-bold mb-6">Course Manager</h1>
+                {loading && <p className="text-gray-600">Loading...</p>}
+                {error && <p className="text-red-500">{error}</p>}
+                
+                <div className="bg-white rounded-2xl shadow-xl p-8 mb-8 animate-slide-in">
+                    <h2 className="text-2xl font-bold text-center mb-6 bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent">
+                        {editing ? 'Edit Course' : 'Add New Course'}
+                    </h2>
+                    
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        <div className="w-full">
+                            <label className="block text-lg font-semibold text-gray-700 mb-3">
+                                Course Name
+                            </label>
+                            <input
+                                type="text"
+                                name="name"
+                                value={course.name}
+                                onChange={handleChange}
+                                placeholder="Enter the full course name here..."
+                                className="w-full px-6 py-5 text-xl font-medium border-2 border-gray-200 rounded-xl bg-white text-gray-800 transition-all duration-300 focus:outline-none focus:border-primary-500 focus:shadow-lg focus:shadow-primary-500/20 placeholder-gray-400 hover:border-gray-300"
+                                required
+                            />
+                        </div>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                    Start Date
+                                </label>
+                                <input
+                                    type="date"
+                                    name="startDate"
+                                    value={course.startDate}
+                                    onChange={handleChange}
+                                    className="w-full px-4 py-3 text-base border-2 border-gray-200 rounded-lg bg-white text-gray-800 transition-all duration-300 focus:outline-none focus:border-primary-500 focus:shadow-lg"
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                    End Date
+                                </label>
+                                <input
+                                    type="date"
+                                    name="endDate"
+                                    value={course.endDate}
+                                    onChange={handleChange}
+                                    className="w-full px-4 py-3 text-base border-2 border-gray-200 rounded-lg bg-white text-gray-800 transition-all duration-300 focus:outline-none focus:border-primary-500 focus:shadow-lg"
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                    Action
+                                </label>
+                                <button 
+                                    type="submit" 
+                                    className="w-full px-6 py-3 bg-gradient-to-r from-primary-500 to-secondary-500 text-white font-semibold rounded-lg transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-opacity-50"
+                                >
+                                    {editing ? 'Update Course' : 'Add Course'}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <h2 className="text-2xl font-bold mb-4">Course List</h2>
                 <TableContainer component={Paper}>
                     <Table>
                         <TableHead>

@@ -45,6 +45,53 @@ const userSchema = new mongoose.Schema({
 
 const User = mongoose.model("User ", userSchema);
 
+// Course Schema
+const courseSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  startDate: { type: Date, required: true },
+  endDate: { type: Date, required: true },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User ",
+    required: true,
+  },
+});
+
+const Course = mongoose.model("Course", courseSchema);
+
+// Student Schema
+const studentSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true },
+  courseId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Course",
+    required: true,
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User ",
+    required: true,
+  },
+  createdAt: { type: Date, default: Date.now },
+});
+
+const Student = mongoose.model("Student", studentSchema);
+
+// Attendance Schema
+const attendanceSchema = new mongoose.Schema({
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User ",
+    required: true,
+  },
+  type: { type: String, enum: ['in', 'out'], required: true },
+  timestamp: { type: Date, default: Date.now },
+  date: { type: Date, default: Date.now },
+});
+
+const Attendance = mongoose.model("Attendance", attendanceSchema);
+
 // Multer setup for image upload
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -75,20 +122,6 @@ const verifyToken = async (req, res, next) => {
     res.status(400).json({ message: "Invalid token." });
   }
 };
-
-// Add this at the top with other imports
-const courseSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  startDate: { type: Date, required: true },
-  endDate: { type: Date, required: true },
-  userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User ",
-    required: true,
-  },
-});
-
-const Course = mongoose.model("Course", courseSchema);
 
 // Create a new course
 app.post("/courses", verifyToken, async (req, res) => {
@@ -152,6 +185,98 @@ app.delete("/courses/:id", verifyToken, async (req, res) => {
   }
 
   res.json({ message: "Course deleted successfully." });
+});
+
+// Student Routes
+// Create a new student
+app.post("/students", verifyToken, async (req, res) => {
+  const { name, email, courseId } = req.body;
+
+  // Check if student with this email already exists
+  const existingStudent = await Student.findOne({ email });
+  if (existingStudent) {
+    return res.status(400).json({ message: "Student with this email already exists." });
+  }
+
+  // Verify course exists and belongs to user
+  const course = await Course.findOne({ _id: courseId, userId: req.user.id });
+  if (!course) {
+    return res.status(404).json({ message: "Course not found." });
+  }
+
+  const student = new Student({
+    name,
+    email,
+    courseId,
+    userId: req.user.id,
+  });
+
+  await student.save();
+  res.status(201).json({ message: "Student created successfully.", student });
+});
+
+// Get all students for the logged-in user
+app.get("/students", verifyToken, async (req, res) => {
+  const students = await Student.find({ userId: req.user.id }).populate('courseId', 'name');
+  res.json(students);
+});
+
+// Delete a student
+app.delete("/students/:id", verifyToken, async (req, res) => {
+  const { id } = req.params;
+
+  const student = await Student.findOneAndDelete({
+    _id: id,
+    userId: req.user.id,
+  });
+  
+  if (!student) {
+    return res.status(404).json({
+      message: "Student not found or you do not have permission to delete this student.",
+    });
+  }
+
+  res.json({ message: "Student deleted successfully." });
+});
+
+// Attendance Routes
+// Mark attendance (in/out)
+app.post("/attendance", verifyToken, async (req, res) => {
+  const { type } = req.body; // 'in' or 'out'
+
+  if (!['in', 'out'].includes(type)) {
+    return res.status(400).json({ message: "Invalid attendance type. Must be 'in' or 'out'." });
+  }
+
+  const attendance = new Attendance({
+    userId: req.user.id,
+    type,
+  });
+
+  await attendance.save();
+  res.status(201).json({ message: "Attendance marked successfully.", attendance });
+});
+
+// Get attendance records for the logged-in user
+app.get("/attendance", verifyToken, async (req, res) => {
+  const { date } = req.query;
+  
+  let query = { userId: req.user.id };
+  
+  if (date) {
+    const startOfDay = new Date(date);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(date);
+    endOfDay.setHours(23, 59, 59, 999);
+    
+    query.date = {
+      $gte: startOfDay,
+      $lte: endOfDay
+    };
+  }
+
+  const attendance = await Attendance.find(query).sort({ timestamp: -1 });
+  res.json(attendance);
 });
 
 // Profile route
